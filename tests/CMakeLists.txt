@@ -185,6 +185,7 @@ add_test(
         "-DSERVER=$<TARGET_FILE:forgekv-server>"
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/verify_server_duplicate_options.cmake
 )
+add_test(NAME ForgeKVCliTest.HelpDoesNotRequireEndpoint COMMAND forgekv-cli --help)
 add_test(
     NAME ForgeKVScenarioTest.CleansUpFailedLaunch
     COMMAND
@@ -230,6 +231,7 @@ set_tests_properties(
     ForgeKVBenchTest.RejectsWarmupWithoutPreload
     ForgeKVBenchTest.RejectsUnknownDurabilityLabels
     ForgeKVServerTest.RejectsDuplicateOptions
+    ForgeKVCliTest.HelpDoesNotRequireEndpoint
     ForgeKVScenarioTest.CleansUpFailedLaunch
     ForgeKVScenarioTest.ValidatesPingResponses
     ForgeKVBenchTest.ValidatesContentionEvidence

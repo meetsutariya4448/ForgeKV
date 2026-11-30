@@ -8,6 +8,12 @@
 #include <string_view>
 
 namespace {
+constexpr std::string_view kUsage =
+    "usage: forgekv-cli HOST PORT PUT KEY VALUE\n"
+    "       forgekv-cli HOST PORT PUTEX KEY TTL_MS VALUE\n"
+    "       forgekv-cli HOST PORT GET|DELETE|EXISTS|TTL KEY\n"
+    "       forgekv-cli HOST PORT PING|STATS\n";
+
 forgekv::protocol::Bytes bytes(std::string_view value) {
     const auto* begin = reinterpret_cast<const std::byte*>(value.data());
     return forgekv::protocol::Bytes(begin, begin + value.size());
@@ -42,11 +48,15 @@ forgekv::protocol::Opcode parse_opcode(const std::string& command) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 2) {
+        const std::string_view flag = argv[1];
+        if (flag == "--help" || flag == "-h") {
+            std::cout << kUsage;
+            return 0;
+        }
+    }
     if (argc < 4) {
-        std::cerr << "usage: forgekv-cli HOST PORT PUT KEY VALUE\n"
-                     "       forgekv-cli HOST PORT PUTEX KEY TTL_MS VALUE\n"
-                     "       forgekv-cli HOST PORT GET|DELETE|EXISTS|TTL KEY\n"
-                     "       forgekv-cli HOST PORT PING|STATS\n";
+        std::cerr << kUsage;
         return 2;
     }
     try {
