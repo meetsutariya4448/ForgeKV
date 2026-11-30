@@ -200,6 +200,19 @@ add_test(
     NAME ForgeKVBenchTest.ValidatesContentionEvidence
     COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/python/test_contention_output_validator.py
 )
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+    add_test(
+        NAME ForgeKVBenchTest.PublishesRealContentionEvidence
+        COMMAND python3
+            ${CMAKE_CURRENT_SOURCE_DIR}/python/verify_contention_runner.py
+            ${CMAKE_SOURCE_DIR}/scripts/run-m3-contention-benchmark.sh
+            $<TARGET_FILE_DIR:forgekv-bench>
+    )
+    set_tests_properties(
+        ForgeKVBenchTest.PublishesRealContentionEvidence
+        PROPERTIES TIMEOUT ${FORGEKV_TEST_TIMEOUT_SECONDS}
+    )
+endif()
 set_tests_properties(
     ForgeKVBenchTest.RejectsDurationOutsideChronoRange
     ForgeKVBenchTest.RejectsMalformedShardLists
