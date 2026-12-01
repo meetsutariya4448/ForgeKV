@@ -54,8 +54,8 @@ std::string_view durability_name(forgekv::storage::DurabilityMode mode) {
     return "unknown";
 }
 
-void print_usage() {
-    std::cerr << "usage: forgekv-server [--host ADDRESS] [--port PORT] [--data PATH] "
+void print_usage(std::ostream& output) {
+    output << "usage: forgekv-server [--host ADDRESS] [--port PORT] [--data PATH] "
                  "[--workers COUNT] [--queue-capacity COUNT] "
                  "[--max-connections COUNT] [--index-shards COUNT] "
                  "[--io-timeout-ms COUNT] "
@@ -66,6 +66,13 @@ void print_usage() {
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 2) {
+        const std::string_view flag = argv[1];
+        if (flag == "--help" || flag == "-h") {
+            print_usage(std::cout);
+            return 0;
+        }
+    }
     forgekv::network::ServerConfig config;
     try {
         std::set<std::string> seen_options;
@@ -113,7 +120,7 @@ int main(int argc, char** argv) {
             } else if (argument == "--no-background-compaction") {
                 config.background_compaction = false;
             } else {
-                print_usage();
+                print_usage(std::cerr);
                 return 2;
             }
         }
