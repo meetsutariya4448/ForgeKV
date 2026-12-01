@@ -82,6 +82,9 @@ int main(int argc, char** argv) {
             forgekv::protocol::FrameKind::kRequest, opcode,
             forgekv::protocol::Status::kOk, 1,
             keyless ? forgekv::protocol::Bytes{} : bytes(argv[4]), value};
+        if (!forgekv::protocol::request_semantics_valid(request)) {
+            throw std::invalid_argument("invalid key or value for " + command);
+        }
         auto client = forgekv::network::TcpClient::connect(argv[1], parse_port(argv[2]));
         const auto response = client.request(request);
         if (response.status == forgekv::protocol::Status::kNotFound) {

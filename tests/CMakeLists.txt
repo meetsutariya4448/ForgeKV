@@ -187,6 +187,13 @@ add_test(
 )
 add_test(NAME ForgeKVCliTest.HelpDoesNotRequireEndpoint COMMAND forgekv-cli --help)
 add_test(
+    NAME ForgeKVCliTest.RejectsInvalidRequestsBeforeConnecting
+    COMMAND
+        ${CMAKE_COMMAND}
+        "-DCLI=$<TARGET_FILE:forgekv-cli>"
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/verify_cli_request.cmake
+)
+add_test(
     NAME ForgeKVScenarioTest.CleansUpFailedLaunch
     COMMAND
         ${CMAKE_COMMAND}
@@ -232,6 +239,7 @@ set_tests_properties(
     ForgeKVBenchTest.RejectsUnknownDurabilityLabels
     ForgeKVServerTest.RejectsDuplicateOptions
     ForgeKVCliTest.HelpDoesNotRequireEndpoint
+    ForgeKVCliTest.RejectsInvalidRequestsBeforeConnecting
     ForgeKVScenarioTest.CleansUpFailedLaunch
     ForgeKVScenarioTest.ValidatesPingResponses
     ForgeKVBenchTest.ValidatesContentionEvidence
