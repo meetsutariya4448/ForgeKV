@@ -26,3 +26,17 @@ In another terminal:
 Stop with Ctrl-C, restart the same command, and GET `greeting` to demonstrate replay. The demo does
 not exercise the in-process cluster library; cluster and replication behavior is covered by focused
 tests and documented separately.
+
+## Using the CLI in scripts
+
+`forgekv-cli` writes successful command output to stdout and errors to stderr.
+Check the exit status when a command can report a missing key:
+
+| Exit status | Meaning |
+|---|---|
+| `0` | Command succeeded. `TTL` also succeeds with `PERSISTENT` for a key without an expiration. |
+| `1` | Command, endpoint, connection, or server error. |
+| `2` | Too few arguments to specify a command. |
+| `3` | The server reported a missing key. The CLI prints `NOT_FOUND` to stdout. |
+
+A missing key queried with `EXISTS` returns `false` with exit status `0`.
