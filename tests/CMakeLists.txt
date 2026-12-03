@@ -186,6 +186,11 @@ add_test(
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/verify_server_duplicate_options.cmake
 )
 add_test(NAME ForgeKVServerTest.HelpDoesNotStartServer COMMAND forgekv-server --help)
+add_test(
+    NAME ForgeKVServerTest.ReportsAssignedPortThroughPipe
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/python/verify_server_startup.py
+        $<TARGET_FILE:forgekv-server>
+)
 add_test(NAME ForgeKVCliTest.HelpDoesNotRequireEndpoint COMMAND forgekv-cli --help)
 add_test(
     NAME ForgeKVCliTest.RejectsInvalidRequestsBeforeConnecting
@@ -240,6 +245,7 @@ set_tests_properties(
     ForgeKVBenchTest.RejectsUnknownDurabilityLabels
     ForgeKVServerTest.RejectsDuplicateOptions
     ForgeKVServerTest.HelpDoesNotStartServer
+    ForgeKVServerTest.ReportsAssignedPortThroughPipe
     ForgeKVCliTest.HelpDoesNotRequireEndpoint
     ForgeKVCliTest.RejectsInvalidRequestsBeforeConnecting
     ForgeKVScenarioTest.CleansUpFailedLaunch

@@ -125,6 +125,8 @@ int main(int argc, char** argv) {
             }
         }
         forgekv::network::TcpServer server(config);
+        std::signal(SIGINT, handle_signal);
+        std::signal(SIGTERM, handle_signal);
         std::cout << "ForgeKV listening on " << config.bind_address << ':' << server.port()
                   << " using " << config.database_directory << " (workers=" << config.worker_count
                   << ", queue=" << config.queue_capacity
@@ -136,9 +138,7 @@ int main(int argc, char** argv) {
                   << ", segment_bytes=" << config.segment_max_bytes
                   << ", compaction_threshold=" << config.compaction_min_segments
                   << ", background_compaction=" << std::boolalpha
-                  << config.background_compaction << ")\n";
-        std::signal(SIGINT, handle_signal);
-        std::signal(SIGTERM, handle_signal);
+                  << config.background_compaction << ')' << std::endl;
         std::atomic_bool finished = false;
         std::exception_ptr server_error;
         std::jthread thread([&](std::stop_token token) {
