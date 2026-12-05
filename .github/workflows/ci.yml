@@ -14,7 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Validate shell syntax
-        run: sh -n scripts/*.sh
+        run: |
+          for script in scripts/*.sh; do
+            sh -n "$script" || exit
+          done
       - name: Validate Python syntax
         run: python3 -m py_compile scripts/*.py tests/python/*.py
 
