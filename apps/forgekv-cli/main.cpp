@@ -21,7 +21,8 @@ forgekv::protocol::Bytes bytes(std::string_view value) {
 std::uint16_t parse_port(const std::string& text) {
     unsigned value = 0;
     const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || value > 65535U) {
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size() ||
+        value == 0 || value > 65535U) {
         throw std::invalid_argument("invalid port: " + text);
     }
     return static_cast<std::uint16_t>(value);
