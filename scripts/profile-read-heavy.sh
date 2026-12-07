@@ -203,9 +203,15 @@ if command -v strace >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
         -p "$server_pid" &
     tracer_pid=$!
     run_workload strace "$output_dir/strace-workload" >"$output_dir/strace-workload-table.txt"
-    wait "$tracer_pid" 2>/dev/null || true
+    tracer_exit=0
+    wait "$tracer_pid" 2>/dev/null || tracer_exit=$?
+    # GNU timeout returns 124 when the scheduled sampling window ends.
+    strace_status=failed
+    if { [ "$tracer_exit" -eq 0 ] || [ "$tracer_exit" -eq 124 ]; } &&
+       [ -s "$output_dir/strace-summary.txt" ]; then
+        strace_status=recorded
+    fi
     tracer_pid=""
-    if [ -s "$output_dir/strace-summary.txt" ]; then strace_status=recorded; else strace_status=failed; fi
 fi
 
 {
