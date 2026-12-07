@@ -123,33 +123,38 @@ file(WRITE "${fake_bin}/timeout" "#!/bin/sh\nshift\nexec \"$@\"\n")
 file(WRITE "${fake_bin}/strace" [=[#!/bin/sh
 while [ "$1" != "-o" ]; do shift; done
 printf 'partial summary\n' > "$2"
-exit 1
+exit "$STRACE_TEST_STATUS"
 ]=])
 execute_process(COMMAND chmod +x "${fake_bin}/perf" "${fake_bin}/timeout" "${fake_bin}/strace")
 
-set(nested_output "${profile_test_root}/nested/evidence/run")
-execute_process(
-    COMMAND
-        "${CMAKE_COMMAND}" -E env
-        "PATH=${fake_bin}:$ENV{PATH}"
-        "TMPDIR=${profile_test_root}"
-        "FORGEKV_PROFILE_BUILD_DIR=${fake_build}"
-        "FORGEKV_PROFILE_OUTPUT_DIR=${nested_output}"
-        "FORGEKV_PERF=${fake_bin}/perf"
-        /bin/sh "${PROFILE_RUNNER}"
-    RESULT_VARIABLE nested_result
-    OUTPUT_VARIABLE nested_output_text
-    ERROR_VARIABLE nested_error
-)
-if(NOT nested_result EQUAL 0)
-    message(FATAL_ERROR
-        "profile runner rejected a nested output path: ${nested_output_text}${nested_error}")
-endif()
-if(NOT EXISTS "${nested_output}/metadata.txt")
-    message(FATAL_ERROR "profile runner did not preserve evidence under the nested output path")
-endif()
+foreach(tracer_exit IN ITEMS 1 124)
+    set(nested_output "${profile_test_root}/nested/evidence/run-${tracer_exit}")
+    execute_process(
+        COMMAND
+            "${CMAKE_COMMAND}" -E env
+            "PATH=${fake_bin}:$ENV{PATH}"
+            "TMPDIR=${profile_test_root}"
+            "FORGEKV_PROFILE_BUILD_DIR=${fake_build}"
+            "FORGEKV_PROFILE_OUTPUT_DIR=${nested_output}"
+            "FORGEKV_PERF=${fake_bin}/perf"
+            "STRACE_TEST_STATUS=${tracer_exit}"
+            /bin/sh "${PROFILE_RUNNER}"
+        RESULT_VARIABLE nested_result
+        OUTPUT_VARIABLE nested_output_text
+        ERROR_VARIABLE nested_error
+    )
+    if(NOT nested_result EQUAL 0)
+        message(FATAL_ERROR
+            "profile runner rejected a nested output path: ${nested_output_text}${nested_error}")
+    endif()
 
-file(STRINGS "${nested_output}/metadata.txt" strace_status REGEX "^strace=")
-if(NOT strace_status STREQUAL "strace=failed")
-    message(FATAL_ERROR "profile runner mislabeled a failed strace capture: ${strace_status}")
-endif()
+    set(expected_status "failed")
+    if(tracer_exit EQUAL 124)
+        set(expected_status "recorded")
+    endif()
+    file(STRINGS "${nested_output}/metadata.txt" strace_status REGEX "^strace=")
+    if(NOT strace_status STREQUAL "strace=${expected_status}")
+        message(FATAL_ERROR
+            "profile runner mislabeled strace exit ${tracer_exit}: ${strace_status}")
+    endif()
+endforeach()
