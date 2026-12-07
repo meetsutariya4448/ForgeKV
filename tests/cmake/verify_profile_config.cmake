@@ -118,6 +118,15 @@ if(NOT output_error MATCHES "refusing to overwrite profiling output")
         "profile runner reported an unexpected output error: ${output_output}${output_error}")
 endif()
 
+file(WRITE "${fake_bin}/perf" "#!/bin/sh\nexit 1\n")
+file(WRITE "${fake_bin}/timeout" "#!/bin/sh\nshift\nexec \"$@\"\n")
+file(WRITE "${fake_bin}/strace" [=[#!/bin/sh
+while [ "$1" != "-o" ]; do shift; done
+printf 'partial summary\n' > "$2"
+exit 1
+]=])
+execute_process(COMMAND chmod +x "${fake_bin}/perf" "${fake_bin}/timeout" "${fake_bin}/strace")
+
 set(nested_output "${profile_test_root}/nested/evidence/run")
 execute_process(
     COMMAND
@@ -126,6 +135,7 @@ execute_process(
         "TMPDIR=${profile_test_root}"
         "FORGEKV_PROFILE_BUILD_DIR=${fake_build}"
         "FORGEKV_PROFILE_OUTPUT_DIR=${nested_output}"
+        "FORGEKV_PERF=${fake_bin}/perf"
         /bin/sh "${PROFILE_RUNNER}"
     RESULT_VARIABLE nested_result
     OUTPUT_VARIABLE nested_output_text
@@ -137,4 +147,9 @@ if(NOT nested_result EQUAL 0)
 endif()
 if(NOT EXISTS "${nested_output}/metadata.txt")
     message(FATAL_ERROR "profile runner did not preserve evidence under the nested output path")
+endif()
+
+file(STRINGS "${nested_output}/metadata.txt" strace_status REGEX "^strace=")
+if(NOT strace_status STREQUAL "strace=failed")
+    message(FATAL_ERROR "profile runner mislabeled a failed strace capture: ${strace_status}")
 endif()
