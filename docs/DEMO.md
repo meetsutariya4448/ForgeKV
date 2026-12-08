@@ -27,6 +27,12 @@ Stop with Ctrl-C, restart the same command, and GET `greeting` to demonstrate re
 not exercise the in-process cluster library; cluster and replication behavior is covered by focused
 tests and documented separately.
 
+## Let the OS choose a port
+
+For parallel demos or tests, start each server with `--port 0` and its own data directory.
+Read the assigned port from the `ForgeKV listening on 127.0.0.1:PORT` startup line, then
+pass that port to `forgekv-cli 127.0.0.1 PORT PING` to verify the server responds.
+
 ## Using the CLI in scripts
 
 `forgekv-cli` writes successful command output to stdout and errors to stderr.
