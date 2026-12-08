@@ -81,42 +81,48 @@ int main(int argc, char** argv) {
             if (!seen_options.insert(argument).second) {
                 throw std::invalid_argument("duplicate server option: " + argument);
             }
-            if (argument == "--host" && index + 1 < argc) config.bind_address = argv[++index];
-            else if (argument == "--port" && index + 1 < argc) config.port = parse_port(argv[++index]);
-            else if (argument == "--data" && index + 1 < argc) config.database_directory = argv[++index];
-            else if (argument == "--workers" && index + 1 < argc) {
-                config.worker_count = parse_positive_size(argv[++index], "worker count");
-            } else if (argument == "--queue-capacity" && index + 1 < argc) {
-                config.queue_capacity = parse_positive_size(argv[++index], "queue capacity");
-            } else if (argument == "--max-connections" && index + 1 < argc) {
-                config.max_connections = parse_positive_size(argv[++index], "connection limit");
-            } else if (argument == "--index-shards" && index + 1 < argc) {
-                config.index_shards = parse_positive_size(argv[++index], "index shard count");
-            } else if (argument == "--io-timeout-ms" && index + 1 < argc) {
+            const auto next_value = [&]() -> const char* {
+                if (index + 1 == argc || std::string_view(argv[index + 1]).starts_with("--")) {
+                    throw std::invalid_argument("missing value for server option: " + argument);
+                }
+                return argv[++index];
+            };
+            if (argument == "--host") config.bind_address = next_value();
+            else if (argument == "--port") config.port = parse_port(next_value());
+            else if (argument == "--data") config.database_directory = next_value();
+            else if (argument == "--workers") {
+                config.worker_count = parse_positive_size(next_value(), "worker count");
+            } else if (argument == "--queue-capacity") {
+                config.queue_capacity = parse_positive_size(next_value(), "queue capacity");
+            } else if (argument == "--max-connections") {
+                config.max_connections = parse_positive_size(next_value(), "connection limit");
+            } else if (argument == "--index-shards") {
+                config.index_shards = parse_positive_size(next_value(), "index shard count");
+            } else if (argument == "--io-timeout-ms") {
                 const std::size_t milliseconds =
-                    parse_positive_size(argv[++index], "I/O timeout");
+                    parse_positive_size(next_value(), "I/O timeout");
                 if (milliseconds > static_cast<std::size_t>(
                                        std::numeric_limits<std::chrono::milliseconds::rep>::max())) {
                     throw std::invalid_argument("I/O timeout is too large");
                 }
                 config.io_timeout = std::chrono::milliseconds{
                     static_cast<std::chrono::milliseconds::rep>(milliseconds)};
-            } else if (argument == "--durability" && index + 1 < argc) {
-                config.durability = parse_durability(argv[++index]);
-            } else if (argument == "--sync-interval-ms" && index + 1 < argc) {
+            } else if (argument == "--durability") {
+                config.durability = parse_durability(next_value());
+            } else if (argument == "--sync-interval-ms") {
                 const std::size_t milliseconds =
-                    parse_positive_size(argv[++index], "sync interval");
+                    parse_positive_size(next_value(), "sync interval");
                 if (milliseconds > static_cast<std::size_t>(
                                        std::numeric_limits<std::chrono::milliseconds::rep>::max())) {
                     throw std::invalid_argument("sync interval is too large");
                 }
                 config.sync_interval = std::chrono::milliseconds{
                     static_cast<std::chrono::milliseconds::rep>(milliseconds)};
-            } else if (argument == "--segment-max-bytes" && index + 1 < argc) {
-                config.segment_max_bytes = parse_positive_size(argv[++index], "segment size");
-            } else if (argument == "--compaction-min-segments" && index + 1 < argc) {
+            } else if (argument == "--segment-max-bytes") {
+                config.segment_max_bytes = parse_positive_size(next_value(), "segment size");
+            } else if (argument == "--compaction-min-segments") {
                 config.compaction_min_segments =
-                    parse_positive_size(argv[++index], "compaction threshold");
+                    parse_positive_size(next_value(), "compaction threshold");
             } else if (argument == "--no-background-compaction") {
                 config.background_compaction = false;
             } else {
