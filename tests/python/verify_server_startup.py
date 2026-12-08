@@ -24,6 +24,15 @@ def main() -> None:
                     raise AssertionError(f"server did not report an assigned port: {banner!r}")
                 if server.poll() is not None:
                     raise AssertionError("server exited before shutdown")
+                ping = subprocess.run(
+                    [sys.argv[2], "127.0.0.1", match[1].decode("ascii"), "PING"],
+                    capture_output=True,
+                    timeout=5,
+                )
+                if ping.returncode != 0 or ping.stdout != b"PONG\n":
+                    raise AssertionError(
+                        f"CLI could not ping the advertised port: {ping.stdout!r} {ping.stderr!r}"
+                    )
                 server.terminate()
                 _, error = server.communicate(timeout=5)
                 if server.returncode != 0:

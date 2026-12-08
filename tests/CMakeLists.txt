@@ -189,7 +189,7 @@ add_test(NAME ForgeKVServerTest.HelpDoesNotStartServer COMMAND forgekv-server --
 add_test(
     NAME ForgeKVServerTest.ReportsAssignedPortThroughPipe
     COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/python/verify_server_startup.py
-        $<TARGET_FILE:forgekv-server>
+        $<TARGET_FILE:forgekv-server> $<TARGET_FILE:forgekv-cli>
 )
 add_test(NAME ForgeKVCliTest.HelpDoesNotRequireEndpoint COMMAND forgekv-cli --help)
 add_test(
