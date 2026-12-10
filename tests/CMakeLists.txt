@@ -214,6 +214,11 @@ add_test(
     NAME ForgeKVBenchTest.ValidatesContentionEvidence
     COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/python/test_contention_output_validator.py
 )
+add_test(
+    NAME ForgeKVBenchTest.IdentifiesBuildProvenance
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/python/verify_build_metadata.py
+        "${CMAKE_COMMAND}" "${CMAKE_SOURCE_DIR}/cmake/GenerateBuildMetadata.cmake"
+)
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     add_test(
         NAME ForgeKVBenchTest.PublishesRealContentionEvidence
@@ -251,6 +256,7 @@ set_tests_properties(
     ForgeKVScenarioTest.CleansUpFailedLaunch
     ForgeKVScenarioTest.ValidatesPingResponses
     ForgeKVBenchTest.ValidatesContentionEvidence
+    ForgeKVBenchTest.IdentifiesBuildProvenance
     PROPERTIES TIMEOUT ${FORGEKV_TEST_TIMEOUT_SECONDS}
 )
 
