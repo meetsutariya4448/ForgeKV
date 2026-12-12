@@ -107,7 +107,10 @@ if ! mkdir "$run_dir" 2>/dev/null; then
 fi
 manifest="$run_dir/manifest.csv"
 printf '%s\n' "run_id,case_order,experiment,variant,trial,seed,status,reason,output_prefix,resource_file" > "$manifest"
-temporary_root=$(mktemp -d "${TMPDIR:-/tmp}/forgekv-matrix.XXXXXX")
+if ! temporary_root=$(mktemp -d "${TMPDIR:-/tmp}/forgekv-matrix.XXXXXX"); then
+    echo "unable to create temporary benchmark data directory" >&2
+    exit 1
+fi
 server_pid=""
 case_order=0
 
@@ -181,7 +184,10 @@ run_case() {
     data_dir="$temporary_root/$name"
     output_prefix="$run_dir/$name"
     resource_file="$output_prefix-server-resource.txt"
-    mkdir -p "$data_dir"
+    if ! mkdir -p "$data_dir"; then
+        echo "unable to create trial data directory: $data_dir" >&2
+        exit 1
+    fi
     stop_server
     "$build_dir/forgekv-server" --host 127.0.0.1 --port "$port" --data "$data_dir" \
         --workers "$case_workers" --queue-capacity 4096 --max-connections 2048 \
