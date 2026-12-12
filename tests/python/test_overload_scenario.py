@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -61,6 +62,24 @@ class PingValidationTest(unittest.TestCase):
         corrupted = bytearray(header)
         corrupted[39] ^= 0x01
         self.assertFalse(SCENARIO.valid_ping_payload(bytes(corrupted), value))
+
+
+class GitMetadataTest(unittest.TestCase):
+    def test_nested_archive_ignores_enclosing_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = pathlib.Path(directory)
+            subprocess.run(["git", "init", "--quiet", str(parent)], check=True)
+            subprocess.run(
+                ["git", "-C", str(parent), "-c", "user.name=Test",
+                 "-c", "user.email=test@example.test", "commit", "--quiet",
+                 "--allow-empty", "-m", "Parent repository"],
+                check=True,
+            )
+            archive = parent / "forgekv-archive"
+            archive.mkdir()
+
+            self.assertEqual(SCENARIO.git_metadata(archive), ("unknown", True))
+            self.assertNotEqual(SCENARIO.git_metadata(parent)[0], "unknown")
 
 
 class OutputSafetyTest(unittest.TestCase):

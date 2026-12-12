@@ -136,6 +136,8 @@ def reserve_port(host: str) -> int:
 
 
 def git_metadata(root: pathlib.Path) -> tuple[str, bool]:
+    if not (root / ".git").exists():
+        return "unknown", True
     try:
         sha = subprocess.check_output(
             ["git", "-C", str(root), "rev-parse", "HEAD"], text=True,

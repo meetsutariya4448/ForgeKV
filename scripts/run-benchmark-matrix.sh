@@ -73,7 +73,10 @@ then
 fi
 
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
-git_sha=$(git -C "$FORGEKV_BENCH_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
+git_sha=unknown
+if [ -e "$FORGEKV_BENCH_ROOT/.git" ]; then
+    git_sha=$(git -C "$FORGEKV_BENCH_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
+fi
 run_id=${FORGEKV_BENCH_RUN_ID:-matrix-${timestamp}-${git_sha}}
 case "$run_id" in
     ''|.|..|*[!A-Za-z0-9._-]*)
