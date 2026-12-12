@@ -198,7 +198,8 @@ def main() -> int:
         raise SystemExit("excess connection count exhausts request ids")
     if args.output.exists():
         raise SystemExit(f"refusing to overwrite {args.output}")
-    if not args.server.is_file() or not os.access(args.server, os.X_OK):
+    server = args.server.absolute()
+    if not server.is_file() or not os.access(server, os.X_OK):
         raise SystemExit(f"server is not executable: {args.server}")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -211,7 +212,7 @@ def main() -> int:
     try:
         data_directory = pathlib.Path(tempfile.mkdtemp(prefix="forgekv-overload-"))
         command = [
-            str(args.server), "--host", args.host, "--port", str(port), "--data",
+            str(server), "--host", args.host, "--port", str(port), "--data",
             str(data_directory), "--workers", "4", "--queue-capacity", "16",
             "--max-connections", str(args.max_connections), "--io-timeout-ms",
             str(args.io_timeout_ms), "--durability", "none", "--no-background-compaction",
