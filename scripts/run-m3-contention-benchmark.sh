@@ -45,6 +45,10 @@ then
     exit 2
 fi
 
+if [ ! -e "$FORGEKV_BENCH_ROOT/.git" ]; then
+    echo "M3 contention benchmark requires a ForgeKV Git checkout" >&2
+    exit 1
+fi
 FORGEKV_BENCH_SHA=$(git -C "$FORGEKV_BENCH_ROOT" rev-parse HEAD)
 case "$FORGEKV_BENCH_SHA" in
     ''|*[!0-9a-f]*) valid_git_sha=false ;;
@@ -207,7 +211,9 @@ cleanup() {
         rm -f "$temporary_output"
     fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 {
     printf '# %s,%s\n' \
         date_utc "$FORGEKV_BENCH_DATE_UTC" \

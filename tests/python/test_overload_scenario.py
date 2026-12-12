@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import pathlib
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "run-overload-scenario.py"
@@ -61,6 +64,50 @@ class PingValidationTest(unittest.TestCase):
         corrupted = bytearray(header)
         corrupted[39] ^= 0x01
         self.assertFalse(SCENARIO.valid_ping_payload(bytes(corrupted), value))
+
+
+class GitMetadataTest(unittest.TestCase):
+    def test_nested_archive_ignores_enclosing_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = pathlib.Path(directory)
+            subprocess.run(["git", "init", "--quiet", str(parent)], check=True)
+            subprocess.run(
+                ["git", "-C", str(parent), "-c", "user.name=Test",
+                 "-c", "user.email=test@example.test", "commit", "--quiet",
+                 "--allow-empty", "-m", "Parent repository"],
+                check=True,
+            )
+            archive = parent / "forgekv-archive"
+            archive.mkdir()
+
+            self.assertEqual(SCENARIO.git_metadata(archive), ("unknown", True))
+            self.assertNotEqual(SCENARIO.git_metadata(parent)[0], "unknown")
+
+
+class ServerLaunchTest(unittest.TestCase):
+    def test_bare_server_name_launches_the_verified_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            server = root / "local-server"
+            server.touch(mode=0o700)
+            previous_directory = pathlib.Path.cwd()
+            try:
+                os.chdir(root)
+                argv = ["run-overload-scenario.py", "--server", server.name,
+                        "--output", "result.json"]
+                with (
+                    patch.object(sys, "argv", argv),
+                    patch.object(SCENARIO.os, "uname") as uname,
+                    patch.object(SCENARIO, "reserve_port", return_value=17400),
+                    patch.object(SCENARIO.subprocess, "Popen",
+                                 side_effect=OSError("simulated launch failure")) as launch,
+                ):
+                    uname.return_value.sysname = "Linux"
+                    with self.assertRaisesRegex(OSError, "simulated launch failure"):
+                        SCENARIO.main()
+                    self.assertEqual(launch.call_args.args[0][0], str(root.resolve() / server.name))
+            finally:
+                os.chdir(previous_directory)
 
 
 class OutputSafetyTest(unittest.TestCase):

@@ -7,8 +7,15 @@ WorkerPool::WorkerPool(std::size_t worker_count, std::size_t queue_capacity)
     : queue_(queue_capacity), worker_count_(worker_count) {
     if (worker_count == 0) throw std::invalid_argument("worker count must be positive");
     workers_.reserve(worker_count);
-    for (std::size_t index = 0; index < worker_count; ++index) {
-        workers_.emplace_back([this] { run_worker(); });
+    try {
+        for (std::size_t index = 0; index < worker_count; ++index) {
+            workers_.emplace_back([this] { run_worker(); });
+        }
+    } catch (...) {
+        // Construction never reaches the destructor. Wake any workers already
+        // started so their jthread destructors can join during unwinding.
+        queue_.close();
+        throw;
     }
 }
 WorkerPool::~WorkerPool() { shutdown(); }

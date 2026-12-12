@@ -73,7 +73,10 @@ then
 fi
 
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
-git_sha=$(git -C "$FORGEKV_BENCH_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
+git_sha=unknown
+if [ -e "$FORGEKV_BENCH_ROOT/.git" ]; then
+    git_sha=$(git -C "$FORGEKV_BENCH_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
+fi
 run_id=${FORGEKV_BENCH_RUN_ID:-matrix-${timestamp}-${git_sha}}
 case "$run_id" in
     ''|.|..|*[!A-Za-z0-9._-]*)
@@ -104,7 +107,10 @@ if ! mkdir "$run_dir" 2>/dev/null; then
 fi
 manifest="$run_dir/manifest.csv"
 printf '%s\n' "run_id,case_order,experiment,variant,trial,seed,status,reason,output_prefix,resource_file" > "$manifest"
-temporary_root=$(mktemp -d "${TMPDIR:-/tmp}/forgekv-matrix.XXXXXX")
+if ! temporary_root=$(mktemp -d "${TMPDIR:-/tmp}/forgekv-matrix.XXXXXX"); then
+    echo "unable to create temporary benchmark data directory" >&2
+    exit 1
+fi
 server_pid=""
 case_order=0
 
@@ -138,7 +144,9 @@ cleanup() {
     stop_server
     rm -rf "$temporary_root"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 capture_resources() {
     output=$1
@@ -178,7 +186,10 @@ run_case() {
     data_dir="$temporary_root/$name"
     output_prefix="$run_dir/$name"
     resource_file="$output_prefix-server-resource.txt"
-    mkdir -p "$data_dir"
+    if ! mkdir -p "$data_dir"; then
+        echo "unable to create trial data directory: $data_dir" >&2
+        exit 1
+    fi
     stop_server
     "$build_dir/forgekv-server" --host 127.0.0.1 --port "$port" --data "$data_dir" \
         --workers "$case_workers" --queue-capacity 4096 --max-connections 2048 \

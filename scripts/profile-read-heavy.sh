@@ -8,7 +8,10 @@ duration=${FORGEKV_PROFILE_DURATION:-15}
 connections=${FORGEKV_PROFILE_CONNECTIONS:-16}
 workers=${FORGEKV_PROFILE_WORKERS:-4}
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
-git_sha=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
+git_sha=unknown
+if [ -e "$root/.git" ]; then
+    git_sha=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
+fi
 run_id=${FORGEKV_PROFILE_RUN_ID:-profile-read-heavy-${timestamp}-${git_sha}}
 output_dir=${FORGEKV_PROFILE_OUTPUT_DIR:-$root/bench/raw/$run_id}
 
@@ -103,7 +106,9 @@ cleanup() {
     stop_server
     rm -rf "$data_dir"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 "$build_dir/forgekv-server" --host 127.0.0.1 --port "$port" --data "$data_dir" \
     --workers "$workers" --queue-capacity 4096 --max-connections 2048 \
