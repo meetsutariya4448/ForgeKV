@@ -211,7 +211,9 @@ cleanup() {
         rm -f "$temporary_output"
     fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 {
     printf '# %s,%s\n' \
         date_utc "$FORGEKV_BENCH_DATE_UTC" \

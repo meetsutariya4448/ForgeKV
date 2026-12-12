@@ -144,7 +144,9 @@ cleanup() {
     stop_server
     rm -rf "$temporary_root"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 capture_resources() {
     output=$1

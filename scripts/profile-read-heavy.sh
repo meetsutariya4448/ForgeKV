@@ -106,7 +106,9 @@ cleanup() {
     stop_server
     rm -rf "$data_dir"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 "$build_dir/forgekv-server" --host 127.0.0.1 --port "$port" --data "$data_dir" \
     --workers "$workers" --queue-capacity 4096 --max-connections 2048 \
