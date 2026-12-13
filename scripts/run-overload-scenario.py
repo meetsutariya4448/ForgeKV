@@ -119,6 +119,17 @@ def wait_until(predicate, timeout: float) -> bool:
     return predicate()
 
 
+def wait_for_server(process: subprocess.Popen, host: str, port: int) -> None:
+    def ready() -> bool:
+        status = process.poll()
+        if status is not None:
+            raise RuntimeError(f"server exited during startup with status {status}")
+        return ping(host, port, 1, 0.1)
+
+    if not wait_until(ready, 5):
+        raise RuntimeError("server did not become ready")
+
+
 def reserve_port(host: str) -> int:
     last_error: OSError | None = None
     for family, socktype, protocol, _, address in socket.getaddrinfo(
@@ -218,8 +229,7 @@ def main() -> int:
             str(args.io_timeout_ms), "--durability", "none", "--no-background-compaction",
         ]
         process = subprocess.Popen(command, stdout=server_log, stderr=subprocess.STDOUT)
-        if not wait_until(lambda: ping(args.host, port, 1, 0.1), 5):
-            raise RuntimeError("server did not become ready")
+        wait_for_server(process, args.host, port)
         time.sleep(0.2)
         baseline = resources(process.pid)
 
