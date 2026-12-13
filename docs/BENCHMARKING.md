@@ -18,6 +18,16 @@ hardware thread count. CLI metadata covers run ID, experiment/variant, trial, se
 workers/shards/durability, RAM description and storage medium. An unspecified field remains
 `unspecified`; the tool never invents hardware facts.
 
+When comparing results, use the `git_sha` and `working_tree_dirty` fields from the benchmark
+artifact. They describe the source when the binary was built. A runner's default output directory
+name can include the checkout's current SHA, which may differ if the binary was built earlier.
+Rebuild after changing the source if the benchmark is meant to measure those changes.
+
+An unpacked source archive can run the benchmark binary, but its build reports an unknown SHA
+and unverified working-tree state. The matrix evidence validator requires a real commit SHA, and
+the M3 contention runner requires a Git checkout. Use a checkout or Git worktree to collect
+evidence for those workflows.
+
 ## Matrix runner
 
 `scripts/run-benchmark-matrix.sh quick` runs bounded smoke cases across connections, workers,
