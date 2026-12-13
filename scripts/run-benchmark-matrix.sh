@@ -45,7 +45,7 @@ if ! python3 - "$port" "$base_seed" "$trials" <<'PY'
 import sys
 
 port_text, seed_text, trials_text = sys.argv[1:]
-if not port_text or any(character not in "0123456789" for character in port_text):
+if not 1 <= len(port_text) <= 5 or any(character not in "0123456789" for character in port_text):
     print("FORGEKV_BENCH_PORT must be an integer from 1 to 65535", file=sys.stderr)
     raise SystemExit(2)
 if len(port_text) > 1 and port_text.startswith("0"):
@@ -62,9 +62,13 @@ if (
 ):
     print("FORGEKV_BENCH_SEED must be a nonnegative integer", file=sys.stderr)
     raise SystemExit(2)
+max_integer = 2**63 - 1
+if any(len(value) > len(str(max_integer)) for value in (seed_text, trials_text)):
+    print("FORGEKV_BENCH_SEED and trial count exceed shell arithmetic range", file=sys.stderr)
+    raise SystemExit(2)
 seed = int(seed_text)
 trials = int(trials_text)
-if seed + trials - 1 > 2**63 - 1:
+if trials > max_integer or seed + (trials - 1) > max_integer:
     print("FORGEKV_BENCH_SEED and trial count exceed shell arithmetic range", file=sys.stderr)
     raise SystemExit(2)
 PY
@@ -181,7 +185,7 @@ run_case() {
     case_read_ratio=$8
     case_durability=$9
     case_order=$((case_order + 1))
-    case_seed=$((base_seed + trial - 1))
+    case_seed=$((base_seed + (trial - 1)))
     name="${experiment}-${variant}-trial-${trial}"
     data_dir="$temporary_root/$name"
     output_prefix="$run_dir/$name"
@@ -231,7 +235,8 @@ run_case() {
     fi
 }
 
-for trial in $(awk -v n="$trials" 'BEGIN {for (i=1; i<=n; ++i) print i}'); do
+trial=1
+while :; do
     for value in $connections; do
         run_case connections "$value" "$trial" "$value" 4 16 128 0.8 periodic
     done
@@ -250,6 +255,8 @@ for trial in $(awk -v n="$trials" 'BEGIN {for (i=1; i<=n; ++i) print i}'); do
     for value in $durability_modes; do
         run_case durability "$value" "$trial" 10 4 16 128 0.8 "$value"
     done
+    if [ "$trial" -eq "$trials" ]; then break; fi
+    trial=$((trial + 1))
 done
 
 if ! python3 "$FORGEKV_BENCH_ROOT/scripts/summarize-benchmark.py" "$run_dir"; then
