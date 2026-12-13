@@ -283,3 +283,9 @@ if(FORGEKV_BUILD_FUZZERS)
         PRIVATE ForgeKV::forgekv forgekv_warnings forgekv_sanitizers
     )
 endif()
+
+add_test(
+    NAME ForgeKVBenchTest.MatrixRunnerCleansScratchOnFailure
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/python/verify_matrix_runner.py
+        ${CMAKE_SOURCE_DIR}/scripts/run-benchmark-matrix.sh
+)

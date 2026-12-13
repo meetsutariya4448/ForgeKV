@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "run-overload-scenario.py"
@@ -85,6 +85,14 @@ class GitMetadataTest(unittest.TestCase):
 
 
 class ServerLaunchTest(unittest.TestCase):
+    def test_exited_server_reports_status_without_probing(self) -> None:
+        with patch.object(SCENARIO, "ping") as ping:
+            process = Mock(spec=subprocess.Popen)
+            process.poll.return_value = 17
+            with self.assertRaisesRegex(RuntimeError, "exited during startup with status 17"):
+                SCENARIO.wait_for_server(process, "127.0.0.1", 17400)
+            ping.assert_not_called()
+
     def test_bare_server_name_launches_the_verified_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
