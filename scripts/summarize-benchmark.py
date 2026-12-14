@@ -643,6 +643,9 @@ def main() -> int:
             production_manifest = bool(present_production_fields)
         if any(None in row for row in rows):
             raise ValueError("manifest row contains more fields than its header")
+        for line_number, row in enumerate(rows, start=2):
+            if None in row.values():
+                raise ValueError(f"manifest record {line_number} has fewer fields than its header")
     except (csv.Error, OSError, ValueError) as error:
         print(f"invalid benchmark manifest: {error}", file=sys.stderr)
         return 1
