@@ -127,6 +127,11 @@ exit "$STRACE_TEST_STATUS"
 ]=])
 execute_process(COMMAND chmod +x "${fake_bin}/perf" "${fake_bin}/timeout" "${fake_bin}/strace")
 
+set(archive_scripts "${profile_test_root}/source-archive/scripts")
+file(MAKE_DIRECTORY "${archive_scripts}")
+file(COPY "${PROFILE_RUNNER}" DESTINATION "${archive_scripts}")
+get_filename_component(profile_runner_name "${PROFILE_RUNNER}" NAME)
+
 foreach(tracer_exit IN ITEMS 1 124)
     set(nested_output "${profile_test_root}/nested/evidence/run-${tracer_exit}")
     execute_process(
@@ -138,7 +143,7 @@ foreach(tracer_exit IN ITEMS 1 124)
             "FORGEKV_PROFILE_OUTPUT_DIR=${nested_output}"
             "FORGEKV_PERF=${fake_bin}/perf"
             "STRACE_TEST_STATUS=${tracer_exit}"
-            /bin/sh "${PROFILE_RUNNER}"
+            /bin/sh "${archive_scripts}/${profile_runner_name}"
         RESULT_VARIABLE nested_result
         OUTPUT_VARIABLE nested_output_text
         ERROR_VARIABLE nested_error
@@ -158,3 +163,8 @@ foreach(tracer_exit IN ITEMS 1 124)
             "profile runner mislabeled strace exit ${tracer_exit}: ${strace_status}")
     endif()
 endforeach()
+
+file(STRINGS "${nested_output}/metadata.txt" provenance REGEX "^(git_sha|working_tree_dirty)=")
+if(NOT provenance STREQUAL "git_sha=unknown;working_tree_dirty=true")
+    message(FATAL_ERROR "profile runner reported misleading archive provenance: ${provenance}")
+endif()

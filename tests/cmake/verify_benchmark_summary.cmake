@@ -1842,3 +1842,15 @@ file(GLOB temporary_summaries "${run_directory}/.summary.*.tmp")
 if(temporary_summaries)
     message(FATAL_ERROR "benchmark summary leaked temporary output: ${temporary_summaries}")
 endif()
+
+file(WRITE "${run_directory}/manifest.csv"
+    "run_id,trial,seed,status,output_prefix,experiment,variant\nsmoke,1,1,invalid,trial-one\n")
+execute_process(
+    COMMAND python3 "${SUMMARY_SCRIPT}" "${run_directory}"
+    RESULT_VARIABLE short_record_result
+    ERROR_VARIABLE short_record_error
+)
+if(NOT short_record_result EQUAL 1 OR
+   NOT short_record_error MATCHES "manifest record 2 has fewer fields than its header")
+    message(FATAL_ERROR "summary did not diagnose a short manifest record: ${short_record_error}")
+endif()
