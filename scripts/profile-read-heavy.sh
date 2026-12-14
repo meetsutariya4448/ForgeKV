@@ -9,8 +9,14 @@ connections=${FORGEKV_PROFILE_CONNECTIONS:-16}
 workers=${FORGEKV_PROFILE_WORKERS:-4}
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 git_sha=unknown
+working_tree_dirty=true
 if [ -e "$root/.git" ]; then
     git_sha=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
+    if [ "$git_sha" != unknown ] &&
+       git_status=$(git -C "$root" status --porcelain 2>/dev/null) &&
+       [ -z "$git_status" ]; then
+        working_tree_dirty=false
+    fi
 fi
 run_id=${FORGEKV_PROFILE_RUN_ID:-profile-read-heavy-${timestamp}-${git_sha}}
 output_dir=${FORGEKV_PROFILE_OUTPUT_DIR:-$root/bench/raw/$run_id}
@@ -222,7 +228,7 @@ fi
 {
     echo "run_id=$run_id"
     echo "git_sha=$git_sha"
-    echo "working_tree_dirty=$(test -n "$(git -C "$root" status --porcelain)" && echo true || echo false)"
+    echo "working_tree_dirty=$working_tree_dirty"
     echo "captured_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "system=$(uname -srvmo)"
     echo "build=$build_type"
