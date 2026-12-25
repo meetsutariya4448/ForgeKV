@@ -232,7 +232,7 @@ execute_process(
 if(duplicate_json_result EQUAL 0)
     message(FATAL_ERROR "benchmark summary accepted duplicate JSON fields")
 endif()
-if(NOT duplicate_json_error MATCHES "duplicate JSON field 'operations_per_second'")
+if(NOT duplicate_json_error MATCHES "manifest record 2: duplicate JSON field 'operations_per_second'")
     message(FATAL_ERROR
         "summary reported an unexpected duplicate JSON error: "
         "${duplicate_json_output}${duplicate_json_error}")

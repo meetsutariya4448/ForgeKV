@@ -804,7 +804,7 @@ def main() -> int:
                 validate_latency_evidence(run_directory, output_prefix, result)
                 validate_csv_evidence(run_directory, output_prefix, result)
         except (OSError, KeyError, TypeError, ValueError) as error:
-            print(f"invalid benchmark result: {error}", file=sys.stderr)
+            print(f"invalid benchmark manifest record {row_number + 1}: {error}", file=sys.stderr)
             return 1
         grouped.setdefault((row["experiment"], row["variant"]), []).append(result)
 
